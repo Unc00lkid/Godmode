@@ -2,7 +2,7 @@
     
   
 # GODMODE installer for Windows 10/11 (PowerShell).
-# User-local installation: %LOCALAPPDATA%\godmode + launcher in %LOCALAPPDATA%\godmode-bin.
+# Installs into %LOCALAPPDATA%\godmode and creates a command launcher.
 # No Administrator rights required.
 
 $ErrorActionPreference = "Stop"
@@ -12,17 +12,17 @@ $InstallDir = Join-Path $env:LOCALAPPDATA "godmode"
 $BinDir = Join-Path $env:LOCALAPPDATA "godmode-bin"
 $Launcher = Join-Path $BinDir "godmode.cmd"
 
-Write-Host "GODMODE: установка для Windows" -ForegroundColor Green
+Write-Host "GODMODE: Windows installation" -ForegroundColor Green
 
-# Check Python 3.
+# Locate Python 3.
 $python = Get-Command python -ErrorAction SilentlyContinue
 if (-not $python) {
     $python = Get-Command py -ErrorAction SilentlyContinue
 }
 if (-not $python) {
-    Write-Host "ОШИБКА: Python 3 не найден." -ForegroundColor Red
-    Write-Host "Установи Python 3.9+ из Microsoft Store или с https://www.python.org/downloads/"
-    Write-Host "При установке отметь 'Add Python to PATH'."
+    Write-Host "ERROR: Python 3 was not found." -ForegroundColor Red
+    Write-Host "Install Python 3.9+ from https://www.python.org/downloads/."
+    Write-Host "During installation, enable 'Add Python to PATH'."
     exit 1
 }
 
@@ -30,68 +30,78 @@ New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
 
 # Copy application files.
-Write-Host "Копирование GODMODE в $InstallDir ..."
+Write-Host "Copying GODMODE to $InstallDir ..."
 Get-ChildItem -Path $SourceDir -Exclude ".venv", "__pycache__", ".git" |
     Copy-Item -Destination $InstallDir -Recurse -Force
 
-# Create isolated virtual environment.
+# Create an isolated virtual environment if it does not exist.
 $VenvDir = Join-Path $InstallDir ".venv"
-if (-not (Test-Path $VenvDir)) {
-    Write-Host "Создание виртуального окружения..."
+if (-not (Test-Path (Join-Path $VenvDir "Scripts\python.exe"))) {
+    Write-Host "Creating virtual environment..."
     & $python.Source -m venv $VenvDir
     if ($LASTEXITCODE -ne 0) {
-        Write-Host "ОШИБКА: не удалось создать виртуальное окружение." -ForegroundColor Red
+        Write-Host "ERROR: Could not create the virtual environment." -ForegroundColor Red
         exit 1
     }
 }
 
-# Install dependencies.
-$PipExe = Join-Path $VenvDir "Scripts\pip.exe"
-Write-Host "Установка зависимостей..."
-& $PipExe install --upgrade pip
-& $PipExe install -r (Join-Path $InstallDir "requirements.txt")
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "ОШИБКА: не удалось установить зависимости." -ForegroundColor Red
+# Install dependencies. Do not try to self-upgrade pip.
+$PythonExe = Join-Path $VenvDir "Scripts\python.exe"
+$Requirements = Join-Path $InstallDir "requirements.txt"
+if (-not (Test-Path $Requirements)) {
+    Write-Host "ERROR: requirements.txt was not found in $InstallDir." -ForegroundColor Red
     exit 1
 }
 
-# Create launcher.
-$PythonExe = Join-Path $VenvDir "Scripts\python.exe"
-$MainPy = Join-Path $InstallDir "godmode\main.py"
-@"
-@echo off
-"$PythonExe" "$MainPy" %*
-"@ | Set-Content -Path $Launcher -Encoding ASCII
+Write-Host "Installing dependencies..."
+& $PythonExe -m pip install -r $Requirements
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "ERROR: Dependency installation failed." -ForegroundColor Red
+    exit 1
+}
 
-# Add the launcher directory to the user's PATH automatically.
+# ASCII-only launcher: resolve the user profile through LOCALAPPDATA at runtime.
+# This avoids corrupting Cyrillic/non-ASCII usernames in a .cmd file.
+$LauncherContent = @'
+@echo off
+set "GODMODE_ROOT=%LOCALAPPDATA%\godmode"
+"%GODMODE_ROOT%\.venv\Scripts\python.exe" "%GODMODE_ROOT%\godmode\main.py" %*
+'@
+[System.IO.File]::WriteAllText($Launcher, $LauncherContent + "`r`n", [System.Text.Encoding]::ASCII)
+
+# Add launcher directory to the user's PATH (idempotently).
 $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
 $pathEntries = @($userPath -split ';' | Where-Object { $_ })
 if ($pathEntries -notcontains $BinDir) {
-    $newUserPath = if ([string]::IsNullOrWhiteSpace($userPath)) {
-        $BinDir
-    } else {
-        "$userPath;$BinDir"
-    }
+    $newUserPath = (@($pathEntries) + $BinDir) -join ';'
     [Environment]::SetEnvironmentVariable("Path", $newUserPath, "User")
 }
 
-# Also update this PowerShell process so GODMODE can be run immediately.
+# Update this PowerShell process too, so command works immediately.
 $currentPathEntries = @($env:Path -split ';' | Where-Object { $_ })
 if ($currentPathEntries -notcontains $BinDir) {
-    $env:Path = if ([string]::IsNullOrWhiteSpace($env:Path)) {
-        $BinDir
-    } else {
-        "$env:Path;$BinDir"
-    }
+    $env:Path = (@($currentPathEntries) + $BinDir) -join ';'
+}
+
+# Verify launcher targets.
+$MainPy = Join-Path $InstallDir "godmode\main.py"
+if (-not (Test-Path $PythonExe)) {
+    Write-Host "ERROR: Python executable is missing: $PythonExe" -ForegroundColor Red
+    exit 1
+}
+if (-not (Test-Path $MainPy)) {
+    Write-Host "ERROR: GODMODE entry point was not found: $MainPy" -ForegroundColor Red
+    exit 1
 }
 
 Write-Host ""
-Write-Host "GODMODE установлен в $InstallDir" -ForegroundColor Green
-Write-Host "Запускатель: $Launcher"
-Write-Host "Каталог запуска автоматически добавлен в пользовательский PATH." -ForegroundColor Green
+Write-Host "GODMODE was installed successfully." -ForegroundColor Green
+Write-Host "Install directory: $InstallDir"
+Write-Host "Launcher: $Launcher"
+Write-Host "The launcher directory has been added to your user PATH."
 Write-Host ""
-Write-Host "Теперь можно запускать программу командой:"
+Write-Host "Run the program with:"
 Write-Host "  godmode" -ForegroundColor Cyan
 Write-Host ""
-Write-Host "Если команда не найдена в другом окне терминала, закрой его и открой заново."
+Write-Host "If the command is not recognized in another terminal, close it and open a new one."
 
