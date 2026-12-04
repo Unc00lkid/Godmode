@@ -1,3 +1,6 @@
+
+    
+  
 # GODMODE installer for Windows 10/11 (PowerShell).
 # User-local installation: %LOCALAPPDATA%\godmode + launcher in %LOCALAPPDATA%\godmode-bin.
 # No Administrator rights required.
@@ -60,12 +63,35 @@ $MainPy = Join-Path $InstallDir "godmode\main.py"
 "$PythonExe" "$MainPy" %*
 "@ | Set-Content -Path $Launcher -Encoding ASCII
 
+# Add the launcher directory to the user's PATH automatically.
+$userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+$pathEntries = @($userPath -split ';' | Where-Object { $_ })
+if ($pathEntries -notcontains $BinDir) {
+    $newUserPath = if ([string]::IsNullOrWhiteSpace($userPath)) {
+        $BinDir
+    } else {
+        "$userPath;$BinDir"
+    }
+    [Environment]::SetEnvironmentVariable("Path", $newUserPath, "User")
+}
+
+# Also update this PowerShell process so GODMODE can be run immediately.
+$currentPathEntries = @($env:Path -split ';' | Where-Object { $_ })
+if ($currentPathEntries -notcontains $BinDir) {
+    $env:Path = if ([string]::IsNullOrWhiteSpace($env:Path)) {
+        $BinDir
+    } else {
+        "$env:Path;$BinDir"
+    }
+}
+
 Write-Host ""
 Write-Host "GODMODE установлен в $InstallDir" -ForegroundColor Green
 Write-Host "Запускатель: $Launcher"
+Write-Host "Каталог запуска автоматически добавлен в пользовательский PATH." -ForegroundColor Green
 Write-Host ""
-Write-Host "Добавь каталог запуска в PATH (PowerShell, один раз):"
-Write-Host "  [Environment]::SetEnvironmentVariable('Path', `$env:Path + ';$BinDir', 'User')"
+Write-Host "Теперь можно запускать программу командой:"
+Write-Host "  godmode" -ForegroundColor Cyan
 Write-Host ""
-Write-Host "Или запускай напрямую:"
-Write-Host "  $Launcher"
+Write-Host "Если команда не найдена в другом окне терминала, закрой его и открой заново."
+
