@@ -1,6 +1,8 @@
 # GODMODE
 
-GODMODE — персональная утилита управления системой в терминале. Единный интерфейс, который адаптируется к твоей операционной системе: определяет платформу, дистрибутив и доступные инструменты, и показывает только те функции, которые реально работают в твоём окружении.
+GODMODE — персональная утилита управления системой в терминале. Единый интерфейс, который адаптируется к твоей операционной системе: определяет платформу, дистрибутив и доступные инструменты, и показывает только те функции, которые реально работают в твоём окружении.
+
+**Репозиторий:** [https://github.com/Unc00lkid/Godmode.git](https://github.com/Unc00lkid/Godmode.git)
 
 ## Возможности
 
@@ -38,84 +40,155 @@ GODMODE — персональная утилита управления сис�
 
 ## Установка
 
-### Linux / macOS
+После установки программу можно запускать **одной командой `godmode`** из любого нового окна терминала. Не нужно каждый раз вводить путь к файлу или команду `export PATH`.
 
-```bash
-git clone <URL репозитория>
-cd godmode
-./install.sh
-```
+### Linux
 
-Установщик:
+**Что понадобится:**
+- Git.
+- Python 3.9 или новее.
+- Пакет для создания виртуальных окружений Python (`venv`; название пакета зависит от дистрибутива).
 
-- Копирует приложение в `~/.local/share/godmode`.
-- Создаёт изолированное виртуальное окружение Python (при отсутствии `python3-venv` подсказывает команду для установки под твой дистрибутив).
-- Устанавливает зависимости в это окружение, не трогая системный Python.
-- Создаёт команду `godmode` в `~/.local/bin`.
-- При необходимости добавляет `~/.local/bin` в PATH для Bash, Zsh или Fish.
+1. Открой терминал.
+2. Склонируй репозиторий и перейди в папку проекта:
 
-После установки перезапусти терминал или выполни:
+   ```bash
+   git clone https://github.com/Unc00lkid/Godmode.git
+   cd Godmode
+   ```
 
-```bash
-export PATH="$HOME/.local/bin:$PATH"
-godmode
-```
+3. Запусти установщик:
+
+   ```bash
+   chmod +x install.sh
+   ./install.sh
+   ```
+
+   Установщик скопирует приложение в `~/.local/share/godmode`, создаст отдельное виртуальное окружение Python, установит зависимости и создаст команду `godmode` в `~/.local/bin`.
+
+4. Установщик автоматически добавит `~/.local/bin` в конфигурацию Bash, Zsh или Fish. **Закрой и заново открой терминал**, чтобы обновился PATH.
+5. Запусти программу:
+
+   ```bash
+   godmode
+   ```
+
+Если установщик сообщил, что не может создать виртуальное окружение, установи пакет `venv` для своего дистрибутива и повтори `./install.sh`. Например, на Debian/Ubuntu/Linux Mint это обычно `sudo apt install python3-venv python3-pip`, на Arch Linux — `sudo pacman -S python-pip`.
+
+Если ты используешь оболочку, отличную от Bash, Zsh или Fish, добавь `~/.local/bin` в PATH вручную средствами своей оболочки, затем открой новый терминал.
+
+### macOS
+
+**Что понадобится:**
+- Git (можно установить вместе с Xcode Command Line Tools).
+- Python 3.9 или новее. Если Python 3 ещё не установлен, установи его с [python.org](https://www.python.org/downloads/macos/) или через [Homebrew](https://brew.sh/).
+
+1. Открой приложение Terminal.
+2. Склонируй репозиторий:
+
+   ```bash
+   git clone https://github.com/Unc00lkid/Godmode.git
+   cd Godmode
+   ```
+
+3. Запусти установщик:
+
+   ```bash
+   chmod +x install.sh
+   ./install.sh
+   ```
+
+   Установщик установит GODMODE в `~/.local/share/godmode`, создаст виртуальное окружение и команду `godmode` в `~/.local/bin`. Для стандартной оболочки macOS (Zsh) путь будет добавлен в `~/.zshrc`.
+
+4. Полностью закрой Terminal и открой его снова.
+5. Запусти программу:
+
+   ```bash
+   godmode
+   ```
+
+Homebrew не обязателен для запуска GODMODE. Без него просто будут недоступны функции, которым нужен `brew`.
 
 ### Windows 10 / 11
 
-Требуется Python 3.9+ (Microsoft Store или python.org, с опцией «Add to PATH»).
+**Что понадобится:**
+- Git for Windows — [скачать](https://git-scm.com/download/win).
+- Python 3.9 или новее — [скачать](https://www.python.org/downloads/windows/). При установке Python отметь пункт **Add Python to PATH**.
 
-```powershell
-git clone <URL репозитория>
-cd godmode
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\install.ps1
-```
+1. Установи Git и Python, если они ещё не установлены.
+2. Открой PowerShell.
+3. Склонируй репозиторий и перейди в папку проекта:
 
-Установщик:
+   ```powershell
+   git clone https://github.com/Unc00lkid/Godmode.git
+   cd Godmode
+   ```
 
-- Копирует приложение в `%LOCALAPPDATA%\godmode`, создаёт venv и ставит зависимости.
-- Создаёт запускатель `%LOCALAPPDATA%\godmode-bin\godmode.cmd`.
-- Права администратора не нужны (они нужны только для отдельных операций со службами).
+4. Разреши запуск скрипта в текущем окне PowerShell и запусти установщик:
 
-Добавь каталог запуска в PATH (один раз):
+   ```powershell
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+   .\install.ps1
+   ```
 
-```powershell
-[Environment]::SetEnvironmentVariable('Path', $env:Path + ';' + "$env:LOCALAPPDATA\godmode-bin", 'User')
-```
+   Установщик скопирует программу в `%LOCALAPPDATA%\godmode`, создаст виртуальное окружение Python, установит зависимости и создаст запускатель `godmode.cmd` в `%LOCALAPPDATA%\godmode-bin`. Права администратора для установки не нужны.
+
+5. Добавь каталог запускателя в пользовательский PATH. Скопируй и выполни в PowerShell этот блок:
+
+   ```powershell
+   $bin = Join-Path $env:LOCALAPPDATA 'godmode-bin'
+   $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+
+   if (($userPath -split ';') -notcontains $bin) {
+       $newPath = (@($userPath, $bin) | Where-Object { $_ }) -join ';'
+       [Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
+   }
+   ```
+
+   Это действие нужно выполнить только один раз. Оно добавляет путь в переменные среды текущего пользователя, не требуя прав администратора.
+
+6. **Полностью закрой PowerShell/Windows Terminal и открой заново.** Уже открытые окна терминала не подхватят обновлённый PATH.
+7. Запусти программу:
+
+   ```powershell
+   godmode
+   ```
+
+   Та же команда `godmode` работает и в обычной командной строке (CMD), если открыть её после обновления PATH.
+
+### Если команда `godmode` не находится
+
+- Убедись, что установщик завершился без ошибок.
+- После изменения PATH обязательно открой новое окно терминала.
+- На Linux/macOS проверь, что `~/.local/bin` добавлен в PATH.
+- На Windows проверь, что `%LOCALAPPDATA%\godmode-bin` присутствует в пользовательской переменной Path.
 
 ### Запуск без установки
+
+Можно запустить программу непосредственно из папки проекта, но сначала нужно выполнить установщик, чтобы он создал виртуальное окружение.
 
 Linux / macOS:
 
 ```bash
-cd godmode
-./godmode.sh        # после ./install.sh (нужно venv)
+./godmode.sh
 ```
 
-Windows:
+Windows (из CMD или PowerShell):
 
 ```cmd
 godmode.cmd
 ```
 
-### Альтернатива: pip
-
-```bash
-pip install --user .
-godmode
-```
-
 ## Удаление
 
-Linux / macOS: `./uninstall.sh`
+Linux / macOS: из папки проекта выполни `./uninstall.sh`. Скрипт удалит установленную копию и созданный им запускатель.
 
-Windows: удали `%LOCALAPPDATA%\godmode` и `%LOCALAPPDATA%\godmode-bin`.
+Windows: удали папки `%LOCALAPPDATA%\godmode` и `%LOCALAPPDATA%\godmode-bin`, а также удали `%LOCALAPPDATA%\godmode-bin` из пользовательской переменной Path (Параметры системы → Дополнительные параметры системы → Переменные среды).
 
 ## Зависимости
 
 - Python 3.9+
-- `psutil` (ставится автоматически)
+- `psutil` (устанавливается автоматически в виртуальное окружение)
 - Опционально: `yay` (AUR на Arch), `speedtest-cli` (тест скорости), `nmcli`/`iw` (сеть на Linux), `brew` (macOS), PowerShell (встроен в Windows 10/11)
 
 ## Возможные ограничения
@@ -160,7 +233,6 @@ GODMODE **не передаёт** системную информацию, сп�
 ## Тестирование
 
 ```bash
-cd godmode
 python3 -m unittest discover -s tests -v
 ```
 
